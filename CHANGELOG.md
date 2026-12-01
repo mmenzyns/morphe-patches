@@ -1,3 +1,10 @@
+## [1.9.2](https://github.com/mmenzyns/morphe-patches/compare/v1.9.1...v1.9.2) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **alza:** break original price line where Hlidac shopu has no value ([2b88d47](https://github.com/mmenzyns/morphe-patches/commit/2b88d4714ce16328e5aca8434466ff7f031bfa6a))
+* **alza:** size compact price chart via row weight instead of text estimates ([82133b2](https://github.com/mmenzyns/morphe-patches/commit/82133b22107b5e0efe5bce5245e6b28063d92e00))
+
 ## [1.9.1](https://github.com/mmenzyns/morphe-patches/compare/v1.9.0...v1.9.1) (2026-12-01)
 
 ### 🐛 Bug Fixes

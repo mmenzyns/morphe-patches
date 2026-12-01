@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T15:07:31",
-  "description": "## [1.9.1](https://github.com/mmenzyns/morphe-patches/compare/v1.9.0...v1.9.1) (2026-12-01)\n\n### 🐛 Bug Fixes\n\n* **alza:** rewrite only product links to fxalza.cz ([292a7a5](https://github.com/mmenzyns/morphe-patches/commit/292a7a5a38287b06872d6423a8b0204119f719c4))",
-  "download_url": "https://github.com/mmenzyns/morphe-patches/releases/download/v1.9.1/patches-1.9.1.mpp",
+  "created_at": "2026-12-01T17:14:30",
+  "description": "## [1.9.2](https://github.com/mmenzyns/morphe-patches/compare/v1.9.1...v1.9.2) (2026-12-01)\n\n### 🐛 Bug Fixes\n\n* **alza:** break original price line where Hlidac shopu has no value ([2b88d47](https://github.com/mmenzyns/morphe-patches/commit/2b88d4714ce16328e5aca8434466ff7f031bfa6a))\n* **alza:** size compact price chart via row weight instead of text estimates ([82133b2](https://github.com/mmenzyns/morphe-patches/commit/82133b22107b5e0efe5bce5245e6b28063d92e00))",
+  "download_url": "https://github.com/mmenzyns/morphe-patches/releases/download/v1.9.2/patches-1.9.2.mpp",
   "signature_download_url": "",
-  "version": "1.9.1"
+  "version": "1.9.2"
 }
