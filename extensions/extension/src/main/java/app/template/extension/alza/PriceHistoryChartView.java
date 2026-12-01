@@ -816,14 +816,22 @@ public class PriceHistoryChartView extends View {
         if (origPoints != null && origPoints.size() >= 2) {
             originalCurvePath.reset();
             float origPrevY = 0f;
-            boolean first = true;
+            boolean inSegment = false;
             for (PriceHistoryData.PricePoint op : origPoints) {
                 float ox = left + (float) ((op.timestamp - minTime) / (double) (maxTime - minTime) * (chartRight - left));
+                if (Double.isNaN(op.price)) {
+                    // Gap in original price: end the current step segment here.
+                    if (inSegment) {
+                        originalCurvePath.lineTo(ox, origPrevY);
+                        inSegment = false;
+                    }
+                    continue;
+                }
                 float oy = yBottom - (float) ((op.price - minPrice) / (maxPrice - minPrice) * yRange);
-                if (first) {
+                if (!inSegment) {
                     originalCurvePath.moveTo(ox, oy);
                     origPrevY = oy;
-                    first = false;
+                    inSegment = true;
                 } else {
                     originalCurvePath.lineTo(ox, origPrevY);
                     originalCurvePath.lineTo(ox, oy);

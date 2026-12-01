@@ -297,7 +297,16 @@ public class HlidacShopuClient {
                 if (originalArr != null) {
                     for (int i = 0; i < originalArr.length(); i++) {
                         JSONObject pt = originalArr.optJSONObject(i);
-                        if (pt != null && pt.has("y") && !pt.isNull("y")) {
+                        if (pt != null && (!pt.has("y") || pt.isNull("y"))) {
+                            // No original price on this day: keep a NaN marker so the
+                            // chart breaks the line here instead of bridging the gap.
+                            long gapTime = parseTimestamp(isoFormat, pt.optString("x"));
+                            if (gapTime > 0) {
+                                originalPricePoints.add(new PriceHistoryData.PricePoint(gapTime, Double.NaN));
+                            }
+                            continue;
+                        }
+                        if (pt != null) {
                             double price = pt.optDouble("y");
                             if (Double.isNaN(price) || Double.isInfinite(price) || price <= 0) {
                                 continue;
