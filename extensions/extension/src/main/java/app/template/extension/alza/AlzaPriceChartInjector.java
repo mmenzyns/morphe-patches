@@ -570,6 +570,17 @@ public class AlzaPriceChartInjector {
         return sUiTweaksPatchEnabled;
     }
 
+    // Set by the patch only when the seasonal splash hook was applied to this Alza version.
+    private static volatile boolean sChristmasSplashHookAvailable = false;
+
+    public static void setChristmasSplashHookAvailable(boolean available) {
+        sChristmasSplashHookAvailable = available;
+    }
+
+    public static boolean isChristmasSplashHookAvailable() {
+        return sChristmasSplashHookAvailable;
+    }
+
     /** User setting: skip Alza's seasonal (Christmas) splash screen. Off by default. */
     public static boolean isChristmasSplashSkipped() {
         Context ctx = getApplicationContext();
@@ -769,6 +780,83 @@ public class AlzaPriceChartInjector {
                         .apply();
             } catch (Throwable ignored) {}
         }
+    }
+
+    // Alza's own referral share settings store (holds "Příště se neptat"), captured by the patch.
+    private static volatile Object sReferralSettingsStore = null;
+
+    public static void registerReferralSettingsStore(Object store) {
+        sReferralSettingsStore = store;
+    }
+
+    public static boolean hasReferralSettingsStore() {
+        return sReferralSettingsStore != null;
+    }
+
+    private static Object readReferralSettings(Object store) throws Exception {
+        for (Method m : store.getClass().getDeclaredMethods()) {
+            if (m.getParameterTypes().length == 0 && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                Object result = m.invoke(store);
+                if (result != null && result.getClass().getName().endsWith("ProductDetailReferralSettings")) {
+                    return result;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether Alza shows the "Sdílet i svůj kód?" dialog, i.e. Alza's own
+     * "Příště se neptat" choice is not set. True when the store is unavailable.
+     */
+    public static boolean isReferralShareDialogShown() {
+        Object store = sReferralSettingsStore;
+        if (store == null) return true;
+        try {
+            Object settings = readReferralSettings(store);
+            if (settings == null) return true;
+            return !(Boolean) settings.getClass().getMethod("getDoNotAskAgain").invoke(settings);
+        } catch (Throwable t) {
+            Log.w(TAG, "Referral settings read failed", t);
+            return true;
+        }
+    }
+
+    /** Writes Alza's own "Příště se neptat" choice, keeping its "include code" choice. */
+    public static boolean setReferralShareDialogShown(boolean shown) {
+        Object store = sReferralSettingsStore;
+        if (store == null) return false;
+        try {
+            Object current = readReferralSettings(store);
+            if (current == null) return false;
+            Class<?> settingsClass = current.getClass();
+            boolean include = (Boolean) settingsClass.getMethod("getIncludeReferralCode").invoke(current);
+            Object updated = settingsClass.getConstructor(boolean.class, boolean.class).newInstance(include, !shown);
+            for (Method m : store.getClass().getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 1 && p[0] == settingsClass && m.getReturnType() == void.class) {
+                    m.invoke(store, updated);
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Referral settings write failed", t);
+        }
+        return false;
+    }
+
+    /** Hook on ProductDetailReferralShareParams.getShareUrl(): preview and share use the fxalza link. */
+    public static String filterReferralShareUrl(String url) {
+        try {
+            return rewriteUrlToFxAlzaIfEnabled(url);
+        } catch (Throwable t) {
+            return url;
+        }
+    }
+
+    /** Hook on the referral dialog preview label "Odesláno z aplikace Alza:". */
+    public static String filterReferralPreviewLabel(String label) {
+        return isCleanSharedLinksEnabled() ? "" : label;
     }
 
     public static String rewriteUrlToFxAlzaIfEnabled(String text) {

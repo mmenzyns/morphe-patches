@@ -40,6 +40,14 @@ Supports both **Czech Republic** (`alza.cz`, CZK) and **Slovakia** (`alza.sk`, E
 - **Odstranění reklamního textu (Čisté odkazy)**:
   - Automaticky odstraňuje otravné reklamní texty `Odesláno z aplikace Alza: ... A s členstvím AlzaPlus+ ti to doručí zdarma...` při nativním sdílení i kopírování.
 - **Nezávisle konfigurovatelné**: Obě možnosti lze samostatně zapnout nebo vypnout v nastavení aplikace.
+- **Okno s kódem AlzaPlus+**: Náhled ve sdílecím okně odpovídá skutečně odeslanému textu a okno lze v nastavení znovu zapnout i po volbě „Příště se neptat“.
+
+---
+
+### 4. ✨ Drobná vylepšení
+- **Skrytí asistenta Alzee**: Volitelně skryje plovoucí bublinu AI asistenta.
+- **Rychlejší animace**: Zrychlí animace v aplikaci, např. otevírání produktů (2×, 4× nebo vypnuto).
+- **Bez sváteční úvodní obrazovky**: Volitelně přeskočí vánoční splash, který zdržuje start aplikace.
 
 ---
 
@@ -50,6 +58,7 @@ Všechny funkce lze pohodlně konfigurovat přímo v aplikaci Alza pod kartou **
 - **Tlačítko ceníků Alzy**: Možnost skrýt/zobrazit tlačítko v detailu produktu.
 - **Odkazy přes fxalza.cz**: Přepínač pro aktivaci generování náhledových odkazů.
 - **Čisté odkazy při sdílení**: Přepínač pro odstranění textu „Odesláno z aplikace Alza“.
+- **Nabízet sdílení kódu AlzaPlus+**, **Skrýt asistenta Alzee**, **Rychlost animací** a **Přeskočit vánoční úvodní obrazovku** (vše ve výchozím stavu beze změny oproti Alze).
 
 ---
 
@@ -72,7 +81,7 @@ https://github.com/mmenzyns/morphe-patches
 
 1. V Morphe Manageru vyberte aplikaci **Alza** (`cz.alza.eshop`).
 2. Vyberte podporovanou verzi (viz tabulka níže).
-3. Všechny 3 záplaty jsou ve výchozím stavu aktivní (případně si vyberte jen ty, které preferujete).
+3. Všechny záplaty jsou ve výchozím stavu aktivní (případně si vyberte jen ty, které preferujete).
 4. Klepněte na **Patch** a nainstalujte vytvořené APK.
 
 ---

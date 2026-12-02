@@ -23,7 +23,9 @@ val alzaUiTweaksPatch = bytecodePatch(
     execute {
         val ext = AlzaHookManager.EXTENSION_CLASS
 
-        // 1. Christmas splash: filter the remote "isChristmasModeEnabled" result
+        // 1. Christmas splash: filter the remote "isChristmasModeEnabled" result.
+        // Optional: if Alza drops the seasonal splash, the setting is simply hidden.
+        var splashHooked = false
         try {
             val method = ChristmasSplashFingerprint.method
             val instructions = method.implementation!!.instructions.toList()
@@ -41,9 +43,8 @@ val alzaUiTweaksPatch = bytecodePatch(
                     move-result v$reg
                 """
             )
-        } catch (e: Throwable) {
-            if (e is PatchException) throw e
-        }
+            splashHooked = true
+        } catch (ignored: Throwable) {}
 
         // 2. Animation speed: scale Compose MotionDurationScale.scaleFactor
         val scaleMethod = MotionDurationScaleFingerprint.method
@@ -68,6 +69,8 @@ val alzaUiTweaksPatch = bytecodePatch(
                 """
                     const/4 v0, 1
                     invoke-static {v0}, $ext->setUiTweaksPatchEnabled(Z)V
+                    const/4 v0, ${if (splashHooked) 1 else 0}
+                    invoke-static {v0}, $ext->setChristmasSplashHookAvailable(Z)V
                 """
             )
             ensureSettingsHooked()

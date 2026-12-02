@@ -396,6 +396,62 @@ public class MorpheSettingsCardView extends LinearLayout {
             });
             cleanSwitchRow.addView(cleanSwitch);
             cardContainer.addView(cleanSwitchRow);
+
+            // Switch 3: Alza's own "Sdílet i svůj kód?" dialog (only when the store is known)
+            if (AlzaPriceChartInjector.hasReferralSettingsStore()) {
+                addDivider(cardContainer, context, borderColor, 8f);
+
+                LinearLayout referralRow = new LinearLayout(context);
+                referralRow.setOrientation(LinearLayout.HORIZONTAL);
+                referralRow.setGravity(Gravity.CENTER_VERTICAL);
+                referralRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                ));
+
+                LinearLayout referralTextCol = new LinearLayout(context);
+                referralTextCol.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams referralTextColLp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f
+                );
+                referralTextColLp.rightMargin = (int) dpToPx(context, 12f);
+                referralTextCol.setLayoutParams(referralTextColLp);
+
+                TextView referralTitle = new TextView(context);
+                referralTitle.setText(sk ? "Ponúkať zdieľanie kódu AlzaPlus+" : "Nabízet sdílení kódu AlzaPlus+");
+                referralTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+                referralTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                referralTitle.setTextColor(textNormalColor);
+                referralTextCol.addView(referralTitle);
+
+                TextView referralDesc = new TextView(context);
+                referralDesc.setText(sk
+                        ? "Pri zdieľaní produktu zobrazí okno s ponukou pridať kód AlzaPlus+. Vypnutie zodpovedá voľbe „Nabudúce sa nepýtať“."
+                        : "Při sdílení produktu zobrazí okno s nabídkou přidat kód AlzaPlus+. Vypnutí odpovídá volbě „Příště se neptat“.");
+                referralDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                referralDesc.setTextColor(textMutedColor);
+                referralDesc.setPadding(0, (int) dpToPx(context, 2f), 0, 0);
+                referralTextCol.addView(referralDesc);
+
+                referralRow.addView(referralTextCol);
+
+                final Switch referralSwitch = new Switch(context);
+                referralSwitch.setChecked(AlzaPriceChartInjector.isReferralShareDialogShown());
+                referralSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        boolean ok = AlzaPriceChartInjector.setReferralShareDialogShown(isChecked);
+                        String msg = !ok
+                                ? (sk ? "Nastavenie sa nepodarilo uložiť" : "Nastavení se nepodařilo uložit")
+                                : isChecked
+                                ? (sk ? "Okno s kódom AlzaPlus+ sa bude zobrazovať" : "Okno s kódem AlzaPlus+ se bude zobrazovat")
+                                : (sk ? "Okno s kódom AlzaPlus+ sa nebude zobrazovať" : "Okno s kódem AlzaPlus+ se nebude zobrazovat");
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
+                referralRow.addView(referralSwitch);
+                cardContainer.addView(referralRow);
+            }
         }
 
         // 5. Hide Alzee chatbot bubble (only if Hide Alzee patch is enabled)
@@ -456,7 +512,8 @@ public class MorpheSettingsCardView extends LinearLayout {
         if (showUiTweaks) {
             addDivider(cardContainer, context, borderColor, 12f);
 
-            // 6a. Skip Christmas splash
+            // 6a. Skip Christmas splash (only when this Alza version still has the seasonal splash)
+            if (AlzaPriceChartInjector.isChristmasSplashHookAvailable()) {
             LinearLayout splashRow = new LinearLayout(context);
             splashRow.setOrientation(LinearLayout.HORIZONTAL);
             splashRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -505,9 +562,10 @@ public class MorpheSettingsCardView extends LinearLayout {
             });
             splashRow.addView(splashSwitch);
             cardContainer.addView(splashRow);
+            addDivider(cardContainer, context, borderColor, 8f);
+            }
 
             // 6b. Animation speed (segmented)
-            addDivider(cardContainer, context, borderColor, 8f);
 
             TextView animTitle = new TextView(context);
             animTitle.setText(sk ? "Rýchlosť animácií" : "Rychlost animací");

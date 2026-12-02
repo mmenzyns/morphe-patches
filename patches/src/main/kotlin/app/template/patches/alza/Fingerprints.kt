@@ -161,3 +161,22 @@ object MotionDurationScaleFingerprint : Fingerprint(
         "MotionDurationScale scale factor requested before recomposer loop start" in method.stringLiterals()
     }
 )
+
+/** Alza's referral share settings store (key "productDetailReferralShare"), constructor. */
+object ReferralSettingsStoreInitFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { inst ->
+            ((inst as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)
+                ?.string == "productDetailReferralShare"
+        } == true
+    }
+)
+
+object ReferralShareParamsGetShareUrlFingerprint : Fingerprint(
+    definingClass = "Lcz/alza/base/lib/product/detail/model/referralshare/data/ProductDetailReferralShareParams;",
+    name = "getShareUrl",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList()
+)
