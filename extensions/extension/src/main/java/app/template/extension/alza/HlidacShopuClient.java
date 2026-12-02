@@ -256,7 +256,8 @@ public class HlidacShopuClient {
             }
 
             // Normalize fractional percentages from API (e.g. 0.12503 -> 12.503%, 0.30006 -> 30.006%)
-            if (realDiscount != null && realDiscount > 0.0 && realDiscount <= 1.0) {
+            // Negative values mean the price went up (e.g. -0.25 -> +25 % increase).
+            if (realDiscount != null && realDiscount != 0.0 && Math.abs(realDiscount) <= 1.0) {
                 realDiscount = realDiscount * 100.0;
             }
             if (claimedDiscount != null && claimedDiscount > 0.0 && claimedDiscount <= 1.0) {

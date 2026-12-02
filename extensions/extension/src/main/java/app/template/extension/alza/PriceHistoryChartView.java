@@ -422,76 +422,54 @@ public class PriceHistoryChartView extends View {
         float headerCenterY = logoTop + (logoHeight / 2f);
 
         if (data != null && data.hasData()) {
-            PriceHistoryData.DiscountCalculation calc = data.calculateHlidacShopuDiscount();
             float rightX = cardRect.right - padH;
 
-            long roundedRealDiscount = (calc != null && calc.realDiscountPercent != null) ? Math.round(calc.realDiscountPercent) : 0;
+            long realChange = Math.round(data.getRealPriceChangePercent());
             long roundedClaimed = (data.getClaimedDiscount() != null) ? Math.round(data.getClaimedDiscount()) : 0;
             boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
 
-            if (roundedRealDiscount >= 1) {
-                // 1. Green pill badge with real discount
-                String badgeText = (sk ? "Reálna " : "Reálná ") + "-" + roundedRealDiscount + " %";
-                discountValuePaint.setTextSize(dpToPx(10f));
-                discountValuePaint.setColor(Color.parseColor("#00A651"));
-                discountValuePaint.setFakeBoldText(true);
-
-                float tw = discountValuePaint.measureText(badgeText);
-                float hPad = dpToPx(6f);
-                float vPad = dpToPx(2f);
-                float badgeW = tw + (hPad * 2f);
-                float badgeH = dpToPx(10f) + (vPad * 2f);
-                float badgeLeft = rightX - badgeW;
-                float badgeTop = headerCenterY - (badgeH / 2f);
-                float badgeBottom = headerCenterY + (badgeH / 2f);
-
-                if (badgeLeft > logoRight + dpToPx(4f)) {
-                    int badgeBg = dark ? Color.parseColor("#1A00A651") : Color.parseColor("#E6F6EE");
-                    badgeBgPaint.setColor(badgeBg);
-                    badgeRect.set(badgeLeft, badgeTop, rightX, badgeBottom);
-                    canvas.drawRoundRect(badgeRect, dpToPx(4f), dpToPx(4f), badgeBgPaint);
-
-                    float textBaseline = headerCenterY - ((discountValuePaint.descent() + discountValuePaint.ascent()) / 2f);
-                    canvas.drawText(badgeText, badgeLeft + hPad, textBaseline, discountValuePaint);
-                }
+            String badgeText;
+            int fg;
+            int bg;
+            if (realChange >= 1) {
+                badgeText = (sk ? "Reálna " : "Reálná ") + "-" + realChange + " %";
+                fg = Color.parseColor("#00A651");
+                bg = dark ? Color.parseColor("#1A00A651") : Color.parseColor("#E6F6EE");
+            } else if (realChange <= -1) {
+                badgeText = (sk ? "Zdražené " : "Zdraženo ") + "+" + (-realChange) + " %";
+                fg = Color.parseColor("#EF4444");
+                bg = dark ? Color.parseColor("#26EF4444") : Color.parseColor("#FEE2E2");
             } else if (alzaHasDiscount) {
-                // 2. Orange badge for fake discount / 0% real discount (never with minus "-0 %"!)
-                String badgeText = sk ? "Reálna: 0 %" : "Reálná: 0 %";
-                discountValuePaint.setTextSize(dpToPx(10f));
-                discountValuePaint.setColor(Color.parseColor("#F59E0B"));
-                discountValuePaint.setFakeBoldText(true);
-
-                float tw = discountValuePaint.measureText(badgeText);
-                float hPad = dpToPx(6f);
-                float vPad = dpToPx(2f);
-                float badgeW = tw + (hPad * 2f);
-                float badgeH = dpToPx(10f) + (vPad * 2f);
-                float badgeLeft = rightX - badgeW;
-                float badgeTop = headerCenterY - (badgeH / 2f);
-                float badgeBottom = headerCenterY + (badgeH / 2f);
-
-                if (badgeLeft > logoRight + dpToPx(4f)) {
-                    int badgeBg = dark ? Color.parseColor("#26F59E0B") : Color.parseColor("#FEF3C7");
-                    badgeBgPaint.setColor(badgeBg);
-                    badgeRect.set(badgeLeft, badgeTop, rightX, badgeBottom);
-                    canvas.drawRoundRect(badgeRect, dpToPx(4f), dpToPx(4f), badgeBgPaint);
-
-                    float textBaseline = headerCenterY - ((discountValuePaint.descent() + discountValuePaint.ascent()) / 2f);
-                    canvas.drawText(badgeText, badgeLeft + hPad, textBaseline, discountValuePaint);
-                }
+                // Alza claims a discount, but in reality there is none
+                badgeText = sk ? "Reálna 0 %" : "Reálná 0 %";
+                fg = Color.parseColor("#F59E0B");
+                bg = dark ? Color.parseColor("#26F59E0B") : Color.parseColor("#FEF3C7");
             } else {
-                // 3. Neutral min price
-                double minPrice = data.getMinPrice() != null ? data.getMinPrice()
-                        : (data.getCurrentPricePoints().isEmpty() ? 0.0 : data.getCurrentPricePoints().get(0).price);
-                String minText = "Min: " + formatPrice(minPrice);
-                labelPaint.setTextSize(dpToPx(9.5f));
+                badgeText = sk ? "Bez zľavy" : "Bez slevy";
+                fg = Color.parseColor("#9CA3AF");
+                bg = dark ? Color.parseColor("#269CA3AF") : Color.parseColor("#F3F4F6");
+            }
 
-                float tw = labelPaint.measureText(minText);
-                float textLeft = rightX - tw;
-                if (textLeft > logoRight + dpToPx(4f)) {
-                    float textBaseline = headerCenterY - ((labelPaint.descent() + labelPaint.ascent()) / 2f);
-                    canvas.drawText(minText, textLeft, textBaseline, labelPaint);
-                }
+            discountValuePaint.setTextSize(dpToPx(10f));
+            discountValuePaint.setColor(fg);
+            discountValuePaint.setFakeBoldText(true);
+
+            float tw = discountValuePaint.measureText(badgeText);
+            float hPad = dpToPx(6f);
+            float vPad = dpToPx(2f);
+            float badgeW = tw + (hPad * 2f);
+            float badgeH = dpToPx(10f) + (vPad * 2f);
+            float badgeLeft = rightX - badgeW;
+            float badgeTop = headerCenterY - (badgeH / 2f);
+            float badgeBottom = headerCenterY + (badgeH / 2f);
+
+            if (badgeLeft > logoRight + dpToPx(4f)) {
+                badgeBgPaint.setColor(bg);
+                badgeRect.set(badgeLeft, badgeTop, rightX, badgeBottom);
+                canvas.drawRoundRect(badgeRect, dpToPx(4f), dpToPx(4f), badgeBgPaint);
+
+                float textBaseline = headerCenterY - ((discountValuePaint.descent() + discountValuePaint.ascent()) / 2f);
+                canvas.drawText(badgeText, badgeLeft + hPad, textBaseline, discountValuePaint);
             }
         }
 
@@ -540,18 +518,19 @@ public class PriceHistoryChartView extends View {
         if (state == State.UNSUPPORTED_COUNTRY) {
             // No warning text inside app
         } else if (data != null) {
-            PriceHistoryData.DiscountCalculation calc = data.calculateHlidacShopuDiscount();
-            long roundedRealDiscount = (calc != null && calc.realDiscountPercent != null)
-                    ? Math.round(calc.realDiscountPercent) : 0;
             long roundedClaimed = (data.getClaimedDiscount() != null)
                     ? Math.round(data.getClaimedDiscount()) : 0;
             boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
 
+            long realChange = Math.round(data.getRealPriceChangePercent());
             String discountPrefix = sk ? "Skutočná zľava: " : "Skutečná sleva: ";
             String discountText;
-            if (roundedRealDiscount >= 1) {
+            if (realChange >= 1) {
                 discountValuePaint.setColor(Color.parseColor("#00A651")); // Green
-                discountText = discountPrefix + "-" + roundedRealDiscount + " %";
+                discountText = discountPrefix + "-" + realChange + " %";
+            } else if (realChange <= -1) {
+                discountValuePaint.setColor(Color.parseColor("#EF4444")); // Red
+                discountText = (sk ? "Podľa nás zdražené: +" : "Podle nás zdraženo: +") + (-realChange) + " %";
             } else if (alzaHasDiscount) {
                 discountValuePaint.setColor(Color.parseColor("#F59E0B")); // Orange
                 discountText = discountPrefix + "0 %";
@@ -587,24 +566,27 @@ public class PriceHistoryChartView extends View {
         if (state == State.UNSUPPORTED_COUNTRY) {
             discountValuePaint.setColor(Color.parseColor("#9CA3AF"));
         } else if (state == State.LOADED && data != null) {
-            PriceHistoryData.DiscountCalculation calc = data.calculateHlidacShopuDiscount();
-            long roundedRealDiscount = (calc != null && calc.realDiscountPercent != null)
-                    ? Math.round(calc.realDiscountPercent) : 0;
             long roundedClaimed = (data.getClaimedDiscount() != null)
                     ? Math.round(data.getClaimedDiscount()) : 0;
             boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
 
-            // "Skutečná sleva: " / "Skutočná zľava: "
-            String discountPrefix = sk ? "Skutočná zľava: " : "Skutečná sleva: ";
+            long realChange = Math.round(data.getRealPriceChangePercent());
+            // "Skutečná sleva: " / "Skutočná zľava: " (or "Podle nás zdraženo: " for price increases)
+            String discountPrefix = realChange <= -1
+                    ? (sk ? "Podľa nás zdražené: " : "Podle nás zdraženo: ")
+                    : (sk ? "Skutočná zľava: " : "Skutečná sleva: ");
             discountLabelPaint.setTextSize(dpToPx(compact ? 11f : 12f));
             canvas.drawText(discountPrefix, headerLeft, discountRowY, discountLabelPaint);
             float labelWidth = discountLabelPaint.measureText(discountPrefix);
 
             // Value: "-XX %" or "0 %"
             String valStr;
-            if (roundedRealDiscount >= 1) {
+            if (realChange >= 1) {
                 discountValuePaint.setColor(Color.parseColor("#00A651")); // Green
-                valStr = "-" + roundedRealDiscount + " %";
+                valStr = "-" + realChange + " %";
+            } else if (realChange <= -1) {
+                discountValuePaint.setColor(Color.parseColor("#EF4444")); // Red
+                valStr = "+" + (-realChange) + " %";
             } else if (alzaHasDiscount) {
                 discountValuePaint.setColor(Color.parseColor("#F59E0B")); // Orange
                 valStr = "0 %";
