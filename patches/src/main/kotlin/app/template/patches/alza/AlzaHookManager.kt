@@ -118,8 +118,17 @@ object AlzaHookManager {
         } catch (ignored: Throwable) {}
     }
 
+    /**
+     * Hooks GodFragment.onCreateView. Alza 2026.24.0 dropped fragments (pure Compose
+     * navigation), so the hook is optional: patch-enabled flags are also set in
+     * Application.onCreate and product detection relies on ProductDetailParams.
+     */
     fun BytecodePatchContext.injectGodFragmentInit(initSnippet: String) {
-        val createViewMethod = GodFragmentCreateViewFingerprint.method
+        val createViewMethod = try {
+            GodFragmentCreateViewFingerprint.method
+        } catch (ignored: Throwable) {
+            return
+        }
         if (!hasInjectedGodFragment) {
             hasInjectedGodFragment = true
             safeInitComposeBindings(createViewMethod)
