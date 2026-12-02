@@ -1,3 +1,9 @@
+## [1.10.1](https://github.com/mmenzyns/morphe-patches/compare/v1.10.0...v1.10.1) (2026-12-02)
+
+### 🚀 Updated App Support
+
+* **alza:** support Alza 2026.24.0 ([71a283e](https://github.com/mmenzyns/morphe-patches/commit/71a283e264c23c30875466224f185e6edee9abf2))
+
 ## [1.10.0](https://github.com/mmenzyns/morphe-patches/compare/v1.9.2...v1.10.0) (2026-12-02)
 
 ### ✨ New Features
