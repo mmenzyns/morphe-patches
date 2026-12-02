@@ -1,3 +1,10 @@
+## [1.10.0](https://github.com/mmenzyns/morphe-patches/compare/v1.9.2...v1.10.0) (2026-12-02)
+
+### ✨ New Features
+
+* **alza:** add setting to hide the Alzee assistant bubble ([8e9a328](https://github.com/mmenzyns/morphe-patches/commit/8e9a328cdaf35ba0c98c6c0a2cfd996ce93e5466))
+* **alza:** always show real discount or price increase in chart header ([b8891c7](https://github.com/mmenzyns/morphe-patches/commit/b8891c75292096e250f8e1bf92cfa8568df9d759))
+
 ## [1.9.2](https://github.com/mmenzyns/morphe-patches/compare/v1.9.1...v1.9.2) (2026-12-01)
 
 ### 🐛 Bug Fixes
