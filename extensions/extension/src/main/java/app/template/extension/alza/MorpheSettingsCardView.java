@@ -513,7 +513,7 @@ public class MorpheSettingsCardView extends LinearLayout {
             addDivider(cardContainer, context, borderColor, 12f);
 
             // 6a. Skip Christmas splash (only when this Alza version still has the seasonal splash)
-            if (AlzaPriceChartInjector.isChristmasSplashHookAvailable()) {
+            if (AlzaPriceChartInjector.isChristmasSplashSettingVisible()) {
             LinearLayout splashRow = new LinearLayout(context);
             splashRow.setOrientation(LinearLayout.HORIZONTAL);
             splashRow.setGravity(Gravity.CENTER_VERTICAL);

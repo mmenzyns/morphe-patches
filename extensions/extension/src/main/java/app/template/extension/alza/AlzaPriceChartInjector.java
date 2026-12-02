@@ -46,6 +46,7 @@ public class AlzaPriceChartInjector {
     public static final String PREF_CLEAN_SHARED_LINKS = "clean_shared_links";
     public static final String PREF_HIDE_ALZEE = "hide_alzee_button";
     public static final String PREF_SKIP_CHRISTMAS_SPLASH = "skip_christmas_splash";
+    public static final String PREF_CHRISTMAS_MODE_ACTIVE = "christmas_mode_active";
     public static final String PREF_ANIMATION_SPEED = "animation_speed_scale";
 
     private static final Pattern ALZA_URL_PATTERN =
@@ -607,7 +608,30 @@ public class AlzaPriceChartInjector {
 
     /** Patch hook: result of the remote "isChristmasModeEnabled" check for the splash screen. */
     public static boolean filterChristmasSplash(boolean enabled) {
+        // Remember Alza's own value so the setting is offered only while the seasonal splash is active.
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_CHRISTMAS_MODE_ACTIVE, enabled)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
         return enabled && !isChristmasSplashSkipped();
+    }
+
+    /** Show the splash setting only if the hook applied and Alza's seasonal mode was on at last start. */
+    public static boolean isChristmasSplashSettingVisible() {
+        if (!sChristmasSplashHookAvailable) return false;
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getBoolean(PREF_CHRISTMAS_MODE_ACTIVE, false);
+            } catch (Throwable ignored) {}
+        }
+        return false;
     }
 
     /** Animation duration multiplier: 1 = Alza default, 0.5 = 2x faster, 0 = no animations. */
