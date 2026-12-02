@@ -95,9 +95,10 @@ public class MorpheSettingsCardView extends LinearLayout {
         boolean showBenefitPrices = AlzaPriceChartInjector.isBenefitPricesPatchEnabled();
         boolean showFxAlza = AlzaPriceChartInjector.isFxAlzaPatchEnabled();
         boolean showHideAlzee = AlzaPriceChartInjector.isHideAlzeePatchEnabled();
+        boolean showUiTweaks = AlzaPriceChartInjector.isUiTweaksPatchEnabled();
 
         // Fallback: If no patch was explicitly activated yet via Application.onCreate, show all available by default
-        if (!showPriceHistory && !showBenefitPrices && !showFxAlza && !showHideAlzee) {
+        if (!showPriceHistory && !showBenefitPrices && !showFxAlza && !showHideAlzee && !showUiTweaks) {
             showPriceHistory = true;
             showBenefitPrices = true;
             showFxAlza = true;
@@ -449,6 +450,148 @@ public class MorpheSettingsCardView extends LinearLayout {
             });
             alzeeRow.addView(alzeeSwitch);
             cardContainer.addView(alzeeRow);
+        }
+
+        // 6. Startup & animation tweaks
+        if (showUiTweaks) {
+            addDivider(cardContainer, context, borderColor, 12f);
+
+            // 6a. Skip Christmas splash
+            LinearLayout splashRow = new LinearLayout(context);
+            splashRow.setOrientation(LinearLayout.HORIZONTAL);
+            splashRow.setGravity(Gravity.CENTER_VERTICAL);
+            splashRow.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+
+            LinearLayout splashTextCol = new LinearLayout(context);
+            splashTextCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams splashTextColLp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f
+            );
+            splashTextColLp.rightMargin = (int) dpToPx(context, 12f);
+            splashTextCol.setLayoutParams(splashTextColLp);
+
+            TextView splashTitle = new TextView(context);
+            splashTitle.setText(sk ? "Preskočiť vianočnú úvodnú obrazovku" : "Přeskočit vánoční úvodní obrazovku");
+            splashTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            splashTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            splashTitle.setTextColor(textNormalColor);
+            splashTextCol.addView(splashTitle);
+
+            TextView splashDesc = new TextView(context);
+            splashDesc.setText(sk
+                    ? "Aplikácia sa spustí bez sviatočnej animácie, ktorá štart zdržuje o pár sekúnd."
+                    : "Aplikace se spustí bez sváteční animace, která start zdržuje o pár sekund.");
+            splashDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            splashDesc.setTextColor(textMutedColor);
+            splashDesc.setPadding(0, (int) dpToPx(context, 2f), 0, 0);
+            splashTextCol.addView(splashDesc);
+
+            splashRow.addView(splashTextCol);
+
+            final Switch splashSwitch = new Switch(context);
+            splashSwitch.setChecked(AlzaPriceChartInjector.isChristmasSplashSkipped());
+            splashSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    AlzaPriceChartInjector.setChristmasSplashSkipped(isChecked);
+                    String msg = isChecked
+                            ? (sk ? "Vianočná úvodná obrazovka sa preskočí" : "Vánoční úvodní obrazovka se přeskočí")
+                            : (sk ? "Vianočná úvodná obrazovka zapnutá" : "Vánoční úvodní obrazovka zapnuta");
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+                }
+            });
+            splashRow.addView(splashSwitch);
+            cardContainer.addView(splashRow);
+
+            // 6b. Animation speed (segmented)
+            addDivider(cardContainer, context, borderColor, 8f);
+
+            TextView animTitle = new TextView(context);
+            animTitle.setText(sk ? "Rýchlosť animácií" : "Rychlost animací");
+            animTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            animTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            animTitle.setTextColor(textNormalColor);
+            cardContainer.addView(animTitle);
+
+            final LinearLayout animSegments = new LinearLayout(context);
+            animSegments.setOrientation(LinearLayout.HORIZONTAL);
+            animSegments.setWeightSum(4f);
+            GradientDrawable animSegBg = new GradientDrawable();
+            animSegBg.setShape(GradientDrawable.RECTANGLE);
+            animSegBg.setColor(dark ? Color.parseColor("#262626") : Color.parseColor("#E5E5EA"));
+            animSegBg.setCornerRadius(dpToPx(context, 8f));
+            animSegments.setBackground(animSegBg);
+            int animPad = (int) dpToPx(context, 3f);
+            animSegments.setPadding(animPad, animPad, animPad, animPad);
+            LinearLayout.LayoutParams animSegLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (int) dpToPx(context, 36f)
+            );
+            animSegLp.topMargin = (int) dpToPx(context, 8f);
+            animSegLp.bottomMargin = (int) dpToPx(context, 6f);
+            animSegments.setLayoutParams(animSegLp);
+
+            final float[] scales = new float[]{1f, 0.5f, 0.25f, 0f};
+            final String[] labels = sk
+                    ? new String[]{"Normálna", "2× rýchlo", "4× rýchlo", "Vypnuté"}
+                    : new String[]{"Normální", "2× rychle", "4× rychle", "Vypnuto"};
+            final TextView[] animButtons = new TextView[scales.length];
+
+            final TextView animDesc = new TextView(context);
+            animDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            animDesc.setTextColor(textMutedColor);
+            animDesc.setText(sk
+                    ? "Zrýchli animácie v aplikácii, napr. otváranie a zatváranie produktov. Prejaví sa hneď."
+                    : "Zrychlí animace v aplikaci, např. otevírání a zavírání produktů. Projeví se hned.");
+
+            final Runnable updateAnimUi = new Runnable() {
+                @Override
+                public void run() {
+                    float current = AlzaPriceChartInjector.getAnimationScale();
+                    for (int i = 0; i < scales.length; i++) {
+                        TextView b = animButtons[i];
+                        if (Math.abs(scales[i] - current) < 0.001f) {
+                            GradientDrawable actBg = new GradientDrawable();
+                            actBg.setShape(GradientDrawable.RECTANGLE);
+                            actBg.setColor(brandGreen);
+                            actBg.setCornerRadius(dpToPx(context, 6f));
+                            b.setBackground(actBg);
+                            b.setTextColor(Color.WHITE);
+                            b.setTypeface(Typeface.DEFAULT_BOLD);
+                        } else {
+                            b.setBackground(null);
+                            b.setTextColor(dark ? Color.parseColor("#9CA3AF") : Color.parseColor("#4B5563"));
+                            b.setTypeface(Typeface.DEFAULT);
+                        }
+                    }
+                }
+            };
+
+            for (int i = 0; i < scales.length; i++) {
+                final float scale = scales[i];
+                final String label = labels[i];
+                TextView b = new TextView(context);
+                b.setText(label);
+                b.setGravity(Gravity.CENTER);
+                b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                b.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+                b.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        AlzaPriceChartInjector.setAnimationScale(scale);
+                        updateAnimUi.run();
+                        Toast.makeText(context, (sk ? "Animácie: " : "Animace: ") + label, Toast.LENGTH_SHORT).show();
+                    }
+                });
+                animButtons[i] = b;
+                animSegments.addView(b);
+            }
+            updateAnimUi.run();
+            cardContainer.addView(animSegments);
+            cardContainer.addView(animDesc);
         }
 
         addView(cardContainer);

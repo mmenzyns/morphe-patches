@@ -45,6 +45,8 @@ public class AlzaPriceChartInjector {
     public static final String PREF_USE_FXALZA = "use_fxalza_links";
     public static final String PREF_CLEAN_SHARED_LINKS = "clean_shared_links";
     public static final String PREF_HIDE_ALZEE = "hide_alzee_button";
+    public static final String PREF_SKIP_CHRISTMAS_SPLASH = "skip_christmas_splash";
+    public static final String PREF_ANIMATION_SPEED = "animation_speed_scale";
 
     private static final Pattern ALZA_URL_PATTERN =
             Pattern.compile("https?://(?:www\\.|m\\.)?alza\\.(cz|sk)/([^\\s\"'<>]+)");
@@ -94,6 +96,12 @@ public class AlzaPriceChartInjector {
 
     // Hide Alzee patch enabled flag
     private static volatile boolean sHideAlzeePatchEnabled = false;
+
+    // Startup & animation tweaks patch enabled flag
+    private static volatile boolean sUiTweaksPatchEnabled = false;
+
+    // Cached animation duration multiplier (NaN = not loaded yet)
+    private static volatile float sAnimationScale = Float.NaN;
 
     // Captured product info
     private static volatile String activeCommodityId = null;
@@ -551,6 +559,81 @@ public class AlzaPriceChartInjector {
                     .edit()
                     .putBoolean(PREF_SHOW_BENEFIT_PRICES, visible)
                     .apply();
+        }
+    }
+
+    public static void setUiTweaksPatchEnabled(boolean enabled) {
+        sUiTweaksPatchEnabled = enabled;
+    }
+
+    public static boolean isUiTweaksPatchEnabled() {
+        return sUiTweaksPatchEnabled;
+    }
+
+    /** User setting: skip Alza's seasonal (Christmas) splash screen. Off by default. */
+    public static boolean isChristmasSplashSkipped() {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getBoolean(PREF_SKIP_CHRISTMAS_SPLASH, false);
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static void setChristmasSplashSkipped(boolean skipped) {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_SKIP_CHRISTMAS_SPLASH, skipped)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Patch hook: result of the remote "isChristmasModeEnabled" check for the splash screen. */
+    public static boolean filterChristmasSplash(boolean enabled) {
+        return enabled && !isChristmasSplashSkipped();
+    }
+
+    /** Animation duration multiplier: 1 = Alza default, 0.5 = 2x faster, 0 = no animations. */
+    public static float getAnimationScale() {
+        float cached = sAnimationScale;
+        if (!Float.isNaN(cached)) return cached;
+        float value = 1f;
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                value = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getFloat(PREF_ANIMATION_SPEED, 1f);
+            } catch (Throwable ignored) {}
+            sAnimationScale = value;
+        }
+        return value;
+    }
+
+    public static void setAnimationScale(float scale) {
+        sAnimationScale = scale;
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putFloat(PREF_ANIMATION_SPEED, scale)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Patch hook: Compose MotionDurationScale.scaleFactor (system animator scale). */
+    public static float scaleAnimationDuration(float systemScale) {
+        try {
+            return systemScale * getAnimationScale();
+        } catch (Throwable t) {
+            return systemScale;
         }
     }
 
