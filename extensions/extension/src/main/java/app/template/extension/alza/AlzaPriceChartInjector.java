@@ -44,6 +44,7 @@ public class AlzaPriceChartInjector {
     public static final String PREF_SHOW_BENEFIT_PRICES = "show_benefit_prices";
     public static final String PREF_USE_FXALZA = "use_fxalza_links";
     public static final String PREF_CLEAN_SHARED_LINKS = "clean_shared_links";
+    public static final String PREF_HIDE_ALZEE = "hide_alzee_button";
 
     private static final Pattern ALZA_URL_PATTERN =
             Pattern.compile("https?://(?:www\\.|m\\.)?alza\\.(cz|sk)/([^\\s\"'<>]+)");
@@ -90,6 +91,9 @@ public class AlzaPriceChartInjector {
 
     // FxAlza patch enabled flag
     private static volatile boolean sFxAlzaPatchEnabled = false;
+
+    // Hide Alzee patch enabled flag
+    private static volatile boolean sHideAlzeePatchEnabled = false;
 
     // Captured product info
     private static volatile String activeCommodityId = null;
@@ -547,6 +551,92 @@ public class AlzaPriceChartInjector {
                     .edit()
                     .putBoolean(PREF_SHOW_BENEFIT_PRICES, visible)
                     .apply();
+        }
+    }
+
+    public static void setHideAlzeePatchEnabled(boolean enabled) {
+        sHideAlzeePatchEnabled = enabled;
+    }
+
+    public static boolean isHideAlzeePatchEnabled() {
+        return sHideAlzeePatchEnabled;
+    }
+
+    /** User setting: hide the floating Alzee chatbot bubble. Off by default. */
+    public static boolean isAlzeeHidden() {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getBoolean(PREF_HIDE_ALZEE, false);
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static void setAlzeeHidden(boolean hidden) {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_HIDE_ALZEE, hidden)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+        // Apply live: Alza observes these two StateFlows, so the bubble reacts immediately.
+        setStateFlowValue(sAlzeeVisibleFlow, Boolean.valueOf(sAlzaRawAlzeeVisible && !hidden));
+        setStateFlowValue(sAlzeeHideFlagFlow, Boolean.valueOf(hidden));
+    }
+
+    // Alza's Alzee StateFlows captured by the Hide Alzee patch.
+    // Bubble visible = !hideFlag || visible.
+    private static volatile Object sAlzeeVisibleFlow = null;
+    private static volatile Object sAlzeeHideFlagFlow = null;
+    private static volatile boolean sAlzaRawAlzeeVisible = true;
+
+    /**
+     * Called by the patch with Alza's own "button_visibility_key" value.
+     * Returns false when the user chose to hide Alzee, otherwise Alza's value.
+     */
+    public static boolean filterAlzeeButtonVisible(boolean alzaValue) {
+        sAlzaRawAlzeeVisible = alzaValue;
+        return alzaValue && !isAlzeeHidden();
+    }
+
+    public static void registerAlzeeVisibleFlow(Object flow) {
+        sAlzeeVisibleFlow = flow;
+    }
+
+    public static void registerAlzeeHideFlagFlow(Object flow) {
+        sAlzeeHideFlagFlow = flow;
+    }
+
+    /** Sets a kotlinx MutableStateFlow value via its (obfuscated) compareAndSet(Object, Object): boolean. */
+    private static void setStateFlowValue(Object flow, Object value) {
+        if (flow == null) return;
+        try {
+            Method getValue = flow.getClass().getMethod("getValue");
+            Method cas = null;
+            for (Method m : flow.getClass().getMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getReturnType() == boolean.class && p.length == 2
+                        && p[0] == Object.class && p[1] == Object.class
+                        && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                    cas = m;
+                    break;
+                }
+            }
+            if (cas == null) {
+                Log.w(TAG, "Alzee: compareAndSet not found on " + flow.getClass());
+                return;
+            }
+            for (int i = 0; i < 10; i++) {
+                Object current = getValue.invoke(flow);
+                if ((Boolean) cas.invoke(flow, current, value)) return;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Alzee: failed to update flow", t);
         }
     }
 
