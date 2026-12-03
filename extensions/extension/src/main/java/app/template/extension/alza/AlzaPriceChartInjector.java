@@ -1204,6 +1204,22 @@ public class AlzaPriceChartInjector {
         return originalAltPrice;
     }
 
+    /** Alza price types that present the price as a sale (see cz.alza...catalog...PriceType). */
+    private static boolean isDiscountPriceType(String priceType) {
+        if (priceType == null) return false;
+        switch (priceType) {
+            case "PriceBomb":
+            case "SuperPrice":
+            case "Discount":
+            case "BlackFriday":
+            case "DiscountCoupon":
+            case "AlzaPlusBlackFriday":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static void extractPriceTagInfo(Object productPrices) {
         if (productPrices == null) return;
         try {
@@ -1266,185 +1282,32 @@ public class AlzaPriceChartInjector {
                 } catch (Throwable ignored) {}
             }
 
-            // 2. Detect discount box ("ZLEVŇENO", action badge, beforePrice, claimedDiscount, etc.)
-            boolean hasBox = false;
-            String pricesStr = productPrices.toString().toLowerCase(Locale.ROOT);
-            String priceObjStr = (priceObj != null) ? priceObj.toString().toLowerCase(Locale.ROOT) : "";
-
-            if (pricesStr.contains("zlevněno") || pricesStr.contains("zlevneno") || pricesStr.contains("zľavnené") || pricesStr.contains("zlavnene") ||
-                pricesStr.contains("action") || pricesStr.contains("discount") || pricesStr.contains("friday") || pricesStr.contains("sleva") ||
-                pricesStr.contains("novinka") || pricesStr.contains("nové") || pricesStr.contains("nove") ||
-                pricesStr.contains("benefit") || pricesStr.contains("cenový hit") || pricesStr.contains("cenovy hit") ||
-                pricesStr.contains("hit") || pricesStr.contains("výprodej") || pricesStr.contains("vyprodej") ||
-                pricesStr.contains("beforeprice") || pricesStr.contains("originalprice") ||
-                priceObjStr.contains("beforeprice") || priceObjStr.contains("originalprice") ||
-                priceObjStr.contains("discount") || priceObjStr.contains("action") || priceObjStr.contains("friday") ||
-                priceObjStr.contains("novinka") || priceObjStr.contains("benefit") ||
-                priceObjStr.contains("cenový hit") || priceObjStr.contains("cenovy hit") ||
-                priceObjStr.contains("hit") || priceObjStr.contains("výprodej") || priceObjStr.contains("vyprodej")) {
-                hasBox = true;
+            // 2. Does Alza present this price as a discount? Read the structured price type
+            // instead of guessing from toString(): the price data always contains field
+            // names like "actionLabel"/"originalPrice" and unrelated texts (instalment offers).
+            String headerText = null;
+            String priceType = null;
+            String comparePrice = null;
+            if (priceObj != null) {
+                try {
+                    // Struck-through price shown next to the current one
+                    Object c = priceObj.getClass().getMethod("getComparePrice").invoke(priceObj);
+                    if (c != null && !c.toString().trim().isEmpty()) comparePrice = c.toString().trim();
+                } catch (Throwable ignored) {}
+                try {
+                    Object h = priceObj.getClass().getMethod("getHeaderText").invoke(priceObj);
+                    if (h != null && !h.toString().trim().isEmpty()) headerText = h.toString().trim();
+                } catch (Throwable ignored) {}
+                try {
+                    Object t = priceObj.getClass().getMethod("getPriceType").invoke(priceObj);
+                    if (t instanceof Enum) priceType = ((Enum<?>) t).name();
+                } catch (Throwable ignored) {}
             }
-
-            // Expand candidate objects to inspect (1 level deep)
-            List<Object> scanObjects = new ArrayList<>();
-            scanObjects.add(productPrices);
-            if (priceObj != null) scanObjects.add(priceObj);
-
-            for (Object root : new Object[]{ productPrices, priceObj }) {
-                if (root == null) continue;
-                for (Method m : root.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0) {
-                        Class<?> ret = m.getReturnType();
-                        if (!ret.isPrimitive() && !ret.getName().startsWith("android.")
-                                && !ret.getName().startsWith("java.lang.String") && !ret.getName().startsWith("java.lang.Number")) {
-                            String mName = m.getName().toLowerCase(Locale.ROOT);
-                            if (mName.contains("badge") || mName.contains("action") || mName.contains("discount")
-                                    || mName.contains("label") || mName.contains("header") || mName.contains("promotion")
-                                    || mName.contains("tag") || mName.contains("campaign") || mName.contains("price")) {
-                                try {
-                                    Object sub = m.invoke(root);
-                                    if (sub != null && !scanObjects.contains(sub)) {
-                                        scanObjects.add(sub);
-                                    }
-                                } catch (Throwable ignored) {}
-                            }
-                        }
-                    }
-                }
-                for (Field f : root.getClass().getFields()) {
-                    Class<?> fType = f.getType();
-                    if (!fType.isPrimitive() && !fType.getName().startsWith("android.")
-                            && !fType.getName().startsWith("java.lang.String") && !fType.getName().startsWith("java.lang.Number")) {
-                        String fName = f.getName().toLowerCase(Locale.ROOT);
-                        if (fName.contains("badge") || fName.contains("action") || fName.contains("discount")
-                                || fName.contains("label") || fName.contains("header") || fName.contains("promotion")
-                                || fName.contains("tag") || fName.contains("campaign") || fName.contains("price")) {
-                            try {
-                                Object sub = f.get(root);
-                                if (sub != null && !scanObjects.contains(sub)) {
-                                    scanObjects.add(sub);
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    }
-                }
-            }
-
-            for (Object obj : scanObjects) {
-                if (obj == null) continue;
-                for (Method m : obj.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0) {
-                        String mname = m.getName().toLowerCase(Locale.ROOT);
-                        if (mname.contains("before") || mname.contains("original") || mname.contains("discount")
-                                || mname.contains("action") || mname.contains("badge") || mname.contains("claim")) {
-                            try {
-                                Object val = m.invoke(obj);
-                                if (val != null) {
-                                    if (val instanceof Number && ((Number) val).doubleValue() > 0) {
-                                        hasBox = true;
-                                    } else if (val instanceof String && !((String) val).isEmpty()) {
-                                        hasBox = true;
-                                    } else if (val instanceof Boolean && ((Boolean) val).booleanValue()) {
-                                        hasBox = true;
-                                    }
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    }
-                }
-            }
-
-            // 3. Extract longest header/badge/discount text (e.g. "BLACK FRIDAY -30 %", "ZLEVŇENO -8 %")
-            String longestHeader = null;
-            for (Object obj : scanObjects) {
-                if (obj == null) continue;
-                for (Method m : obj.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0 && m.getReturnType().equals(String.class)) {
-                        String mname = m.getName().toLowerCase(Locale.ROOT);
-                        try {
-                            Object res = m.invoke(obj);
-                            if (res instanceof String) {
-                                String str = ((String) res).trim();
-                                if (!str.isEmpty() && !str.equals(sActivePrimaryPriceText)) {
-                                    String lower = str.toLowerCase(Locale.ROOT);
-                                    if (str.contains("%") || mname.contains("label") || mname.contains("header")
-                                            || mname.contains("title") || mname.contains("discount") || mname.contains("badge")
-                                            || mname.contains("action") || mname.contains("text")
-                                            || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                            || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                            || lower.contains("vyprodej")) {
-                                        if (str.contains("%") || lower.contains("zlevn") || lower.contains("friday")
-                                                || lower.contains("akce") || lower.contains("black") || lower.contains("sleva")
-                                                || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                                || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                                || lower.contains("vyprodej")) {
-                                            hasBox = true;
-                                        }
-                                        if (longestHeader == null || str.length() > longestHeader.length()) {
-                                            longestHeader = str;
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }
-                for (Field f : obj.getClass().getFields()) {
-                    if (f.getType().equals(String.class)) {
-                        String fname = f.getName().toLowerCase(Locale.ROOT);
-                        try {
-                            Object res = f.get(obj);
-                            if (res instanceof String) {
-                                String str = ((String) res).trim();
-                                if (!str.isEmpty() && !str.equals(sActivePrimaryPriceText)) {
-                                    String lower = str.toLowerCase(Locale.ROOT);
-                                    if (str.contains("%") || fname.contains("label") || fname.contains("header")
-                                            || fname.contains("title") || fname.contains("discount") || fname.contains("badge")
-                                            || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                            || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                            || lower.contains("vyprodej")) {
-                                        if (str.contains("%") || lower.contains("zlevn") || lower.contains("friday")
-                                                || lower.contains("akce") || lower.contains("black") || lower.contains("sleva")
-                                                || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                                || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                                || lower.contains("vyprodej")) {
-                                            hasBox = true;
-                                        }
-                                        if (longestHeader == null || str.length() > longestHeader.length()) {
-                                            longestHeader = str;
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            }
-
-            // Also scan productPrices.toString() with regex for patterns like "BLACK FRIDAY -30 %" or "-8 %"
-            try {
-                String fullStr = productPrices.toString();
-                java.util.regex.Pattern p = java.util.regex.Pattern.compile("(?i)([A-ZÁ-Ž0-9\\-\\s]{2,25}\\s*-[0-9]{1,2}\\s*%)");
-                java.util.regex.Matcher matcher = p.matcher(fullStr);
-                if (matcher.find()) {
-                    String found = matcher.group(1).trim();
-                    if (longestHeader == null || found.length() > longestHeader.length()) {
-                        longestHeader = found;
-                        hasBox = true;
-                    }
-                }
-                if (longestHeader == null) {
-                    java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("(?i)\\b(NOVINKA|BENEFIT SLEVA[^,\"]*|CENOVÝ HIT|CENOVY HIT|VÝPRODEJ|VYPRODEJ|BLACK FRIDAY[^,\"]*)\\b");
-                    java.util.regex.Matcher matcher2 = p2.matcher(fullStr);
-                    if (matcher2.find()) {
-                        longestHeader = matcher2.group(1).trim();
-                        hasBox = true;
-                    }
-                }
-            } catch (Throwable ignored) {}
-            sActiveHeaderText = longestHeader;
+            boolean hasBox = isDiscountPriceType(priceType) || comparePrice != null;
+            sActiveHeaderText = headerText;
             sHasDiscountBox = hasBox;
-            Log.i(TAG, "extractPriceTagInfo: primaryPrice=" + sActivePrimaryPriceText + ", headerText=" + sActiveHeaderText + ", hasDiscountBox=" + sHasDiscountBox);
+            Log.i(TAG, "extractPriceTagInfo: primaryPrice=" + sActivePrimaryPriceText + ", headerText=" + sActiveHeaderText
+                    + ", priceType=" + priceType + ", comparePrice=" + comparePrice + ", hasDiscountBox=" + sHasDiscountBox);
         } catch (Throwable t) {
             Log.w(TAG, "extractPriceTagInfo error: " + t.getMessage());
         }
