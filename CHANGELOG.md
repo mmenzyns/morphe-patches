@@ -1,3 +1,9 @@
+## [1.11.1](https://github.com/mmenzyns/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **alza:** price badge colours reflect fake vs plain price changes ([bda797d](https://github.com/mmenzyns/morphe-patches/commit/bda797d83dbc460c8ee61fda529a19d9a4108a9d))
+
 ## [1.11.0](https://github.com/mmenzyns/morphe-patches/compare/v1.10.1...v1.11.0) (2026-12-02)
 
 ### ✨ New Features
