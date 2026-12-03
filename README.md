@@ -134,6 +134,7 @@ patches/build/libs/patches-*.mpp
 ## 📜 Licence & Zásluhy
 
 - Data historie cen a metodika: [Hlídač shopů](https://www.hlidacshopu.cz/) (TopMonks, Apify, Keboola).
+- Výpočet a zobrazení ceníků (Gold, Silver, ISIC, Bronze, B2B, Basic): převzato z userscriptu [Alza Benefit Prices](https://github.com/DeRus0/Alza-Benefit-Prices) od [DeRus0](https://github.com/DeRus0).
 - Služba pro náhledy odkazů: [fxalza.cz](https://fxalza.cz/).
 - Vývoj záplat a rozšiřujícího modulu: [Mark Menzynski](https://github.com/mmenzyns).
 - Licencováno pod [GNU General Public License v3.0](LICENSE).
