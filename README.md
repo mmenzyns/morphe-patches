@@ -96,7 +96,7 @@ A small patch for the **PeptIQ** Android app (paywall skip).
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.11.1](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.11.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.12.0](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -115,6 +115,25 @@ A small patch for the **PeptIQ** Android app (paywall skip).
 | [Alza Hlídač shopů Price History (CZ / SK)](#alza-hl-da-shop-price-history-cz-sk) | Displays inline price history chart from Hlídač shopů in product detail screen for Czech Republic and Slovakia (alza.cz / alza.sk). Includes compact/large mode replacing HomeCredit installments and settings in Menu. |  |
 | [Alza Smart Link Sharing (FxAlza & Clean) (CZ / SK)](#alza-smart-link-sharing-fxalza-clean-cz-sk) | Enhances shared and copied Alza product links: enables fxalza.cz (or sk.fxalza.cz) domain for rich embeds on Discord and social media, and removes the 'Odesláno z aplikace Alza' promotional text. Configurable in Menu settings. |  |
 | [Alza Startup & Animation Tweaks (CZ / SK)](#alza-startup-animation-tweaks-cz-sk) | Adds settings to skip the seasonal (Christmas) splash screen and to speed up in-app animations such as opening products. Both are off by default; configure in Menu settings. |  |
+
+</details>
+
+<details open>
+<summary>📦 PeptIQ&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Package name:** `com.krischase.peptiq`
+
+**🎯 Supported versions:**
+
+| 1.0.88 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [PeptIQ Bypass Paywall](#peptiq-bypass-paywall) | Skips PeptIQ's onboarding paywall and premium gates by patching the Hermes bundle. |  |
+| [PeptIQ Bypass Play License Check](#peptiq-bypass-play-license-check) | Disables the PairIP/Play licensing check so PeptIQ runs when installed outside the Play Store. |  |
+| [PeptIQ Disable OTA Updates](#peptiq-disable-ota-updates) | Disables Expo OTA updates so PeptIQ keeps the patched embedded bundle. |  |
 
 </details>
 
