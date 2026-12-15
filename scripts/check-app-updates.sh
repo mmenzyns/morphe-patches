@@ -13,8 +13,9 @@
 # URL or "none: <reason>" when it is not on APKMirror. An app without an entry
 # is an error, so a newly added app cannot be skipped silently.
 #
-# Usage: check-app-updates.sh [--config-only]
-#   --config-only  only check that every app has a FEEDS entry (no network)
+# Usage: check-app-updates.sh [--config-only | --list-targets]
+#   --config-only   only check that every app has a FEEDS entry (no network)
+#   --list-targets  print "<app name>\t<package>\t<supported version>" per app
 #
 # Exit status: 0 when every app is configured and every feed was read (whether
 # or not updates exist), 1 when an app has no FEEDS entry or a feed could not
@@ -22,10 +23,12 @@
 set -euo pipefail
 
 config_only=0
+list_targets=0
 case "${1:-}" in
     "") ;;
     --config-only) config_only=1 ;;
-    *) echo "Usage: $0 [--config-only]" >&2; exit 2 ;;
+    --list-targets) list_targets=1 ;;
+    *) echo "Usage: $0 [--config-only | --list-targets]" >&2; exit 2 ;;
 esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -73,6 +76,10 @@ targets="$(read_targets)"
 if [[ -z "$targets" ]]; then
     echo "ERROR: no supported versions found in $CONSTANTS" >&2
     exit 1
+fi
+if (( list_targets )); then
+    printf '%s\n' "$targets"
+    exit 0
 fi
 
 while IFS=$'\t' read -r name pkg supported; do

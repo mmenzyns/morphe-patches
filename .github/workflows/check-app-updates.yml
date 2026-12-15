@@ -6,16 +6,19 @@ on:
   workflow_dispatch:
   # A commit or PR that adds an app (or edits the check) must give it a FEEDS
   # entry. Commits often go straight to main, so check pushes as well as PRs.
+  # A push to main that bumps a version also closes the issues it resolves.
   push:
     branches: [main, dev]
     paths:
       - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
       - scripts/check-app-updates.sh
+      - scripts/close-resolved-update-issues.sh
       - .github/workflows/check-app-updates.yml
   pull_request:
     paths:
       - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
       - scripts/check-app-updates.sh
+      - scripts/close-resolved-update-issues.sh
       - .github/workflows/check-app-updates.yml
 
 permissions:
@@ -33,6 +36,21 @@ jobs:
 
       - name: Check FEEDS in scripts/check-app-updates.sh
         run: scripts/check-app-updates.sh --config-only
+
+  close-resolved:
+    name: Close update issues the patches now support
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Close resolved issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/close-resolved-update-issues.sh
 
   check:
     name: Check APKMirror for newer app versions
