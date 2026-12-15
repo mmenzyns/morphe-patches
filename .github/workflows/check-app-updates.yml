@@ -4,7 +4,14 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
-  # A PR that adds an app (or edits the check) must give it a FEEDS entry.
+  # A commit or PR that adds an app (or edits the check) must give it a FEEDS
+  # entry. Commits often go straight to main, so check pushes as well as PRs.
+  push:
+    branches: [main, dev]
+    paths:
+      - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
+      - scripts/check-app-updates.sh
+      - .github/workflows/check-app-updates.yml
   pull_request:
     paths:
       - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
@@ -18,7 +25,7 @@ permissions:
 jobs:
   config:
     name: Every app has an APKMirror feed entry
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,7 +36,7 @@ jobs:
 
   check:
     name: Check APKMirror for newer app versions
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
