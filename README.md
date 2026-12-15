@@ -163,5 +163,5 @@ patches/build/libs/patches-*.mpp
 - Price history data and methodology: [Hlídač shopů](https://www.hlidacshopu.cz/) (TopMonks, Apify, Keboola).
 - Benefit price calculation and display (Gold, Silver, ISIC, Bronze, B2B, Basic): adapted from the [Alza Benefit Prices](https://github.com/DeRus0/Alza-Benefit-Prices) userscript by [DeRus0](https://github.com/DeRus0).
 - Link preview service: [fxalza.cz](https://fxalza.cz/).
-- Patch and extension development: [Mark Menzynski](https://github.com/mmenzyns).
+- Patch and extension development: [Mark Menzynski](https://github.com/mmenzyns), with AI assistance from Google Gemini (earlier development) and Anthropic Claude (current development).
 - Licensed under the [GNU General Public License v3.0](LICENSE).
