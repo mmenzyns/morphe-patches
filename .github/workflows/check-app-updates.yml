@@ -4,14 +4,32 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+  # A PR that adds an app (or edits the check) must give it a FEEDS entry.
+  pull_request:
+    paths:
+      - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
+      - scripts/check-app-updates.sh
+      - .github/workflows/check-app-updates.yml
 
 permissions:
   contents: read
   issues: write
 
 jobs:
+  config:
+    name: Every app has an APKMirror feed entry
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check FEEDS in scripts/check-app-updates.sh
+        run: scripts/check-app-updates.sh --config-only
+
   check:
     name: Check APKMirror for newer app versions
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -24,8 +42,9 @@ jobs:
         run: |
           : > "$UPDATES_FILE"
 
-          # A feed APKMirror refuses (Cloudflare 403, non-XML) makes the script exit 1.
-          # Still open issues for the feeds that were read, then fail the run.
+          # The script exits 1 when an app has no FEEDS entry or APKMirror refuses a
+          # feed (Cloudflare 403, non-XML). Still open issues for the feeds that
+          # were read, then fail the run.
           check_status=0
           scripts/check-app-updates.sh || check_status=$?
 
@@ -55,6 +74,6 @@ jobs:
           done 3< "$UPDATES_FILE"
 
           if [ "$check_status" -ne 0 ]; then
-            echo "::error::Could not read an APKMirror feed (see the log above). APKMirror may be blocking GitHub runners."
+            echo "::error::Check failed (see the ERROR lines above): an app has no FEEDS entry in scripts/check-app-updates.sh, or APKMirror refused a feed (it may be blocking GitHub runners)."
             exit "$check_status"
           fi

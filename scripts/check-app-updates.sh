@@ -9,20 +9,35 @@
 # If UPDATES_FILE is set, each newer version is appended to it as
 #   <app name>\t<newest version>\t<supported version>
 #
-# Exit status: 0 when every feed was read (whether or not updates exist),
-# 1 when a feed could not be read (blocked, HTTP error, non-XML response).
+# Every app in Constants.kt must have an entry in FEEDS below, either its feed
+# URL or "none: <reason>" when it is not on APKMirror. An app without an entry
+# is an error, so a newly added app cannot be skipped silently.
+#
+# Usage: check-app-updates.sh [--config-only]
+#   --config-only  only check that every app has a FEEDS entry (no network)
+#
+# Exit status: 0 when every app is configured and every feed was read (whether
+# or not updates exist), 1 when an app has no FEEDS entry or a feed could not
+# be read (blocked, HTTP error, non-XML response).
 set -euo pipefail
+
+config_only=0
+case "${1:-}" in
+    "") ;;
+    --config-only) config_only=1 ;;
+    *) echo "Usage: $0 [--config-only]" >&2; exit 2 ;;
+esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONSTANTS="$ROOT/patches/src/main/kotlin/app/template/patches/shared/Constants.kt"
 USER_AGENT='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
-# Package name -> APKMirror RSS feed (the app's APKMirror page + "feed/").
-# Every Compatibility in Constants.kt is checked; a new app only needs its line here.
-# Missing or empty = the app is not on APKMirror and is skipped with a warning.
+# Package name -> APKMirror RSS feed (the app's APKMirror page + "feed/"),
+# or "none: <reason>" for an app APKMirror does not have.
+# Every Compatibility in Constants.kt needs an entry here; see the header.
 declare -A FEEDS=(
     [cz.alza.eshop]='https://www.apkmirror.com/apk/alza-cz-a-s/alza/feed/'
-    [com.krischase.peptiq]=''
+    [com.krischase.peptiq]='none: not on APKMirror (as of 2026-12), APK taken from Google Play'
 )
 
 # Prints "<name>\t<package>\t<version>" for each Compatibility in Constants.kt.
@@ -61,11 +76,25 @@ if [[ -z "$targets" ]]; then
 fi
 
 while IFS=$'\t' read -r name pkg supported; do
-    if [[ ! -v "FEEDS[$pkg]" || -z "${FEEDS[$pkg]}" ]]; then
-        echo "WARNING: $name ($pkg): no APKMirror feed known, skipped (supported $supported)"
+    feed="${FEEDS[$pkg]:-}"
+    if [[ -z "$feed" ]]; then
+        echo "ERROR: $name ($pkg) has no entry in FEEDS in $0: add its APKMirror feed URL, or 'none: <reason>' if APKMirror does not have it" >&2
+        failed=1
         continue
     fi
-    feed="${FEEDS[$pkg]}"
+    if [[ "$feed" == none:* ]]; then
+        echo "SKIP: $name ($pkg): ${feed#none: } (supported $supported)"
+        continue
+    fi
+    if [[ "$feed" != https://www.apkmirror.com/*/feed/ ]]; then
+        echo "ERROR: $name ($pkg): FEEDS entry is neither an APKMirror feed URL nor 'none: <reason>': $feed" >&2
+        failed=1
+        continue
+    fi
+    if (( config_only )); then
+        echo "OK: $name ($pkg) -> $feed"
+        continue
+    fi
 
     status="$(curl -sS -L --max-time 30 -A "$USER_AGENT" \
         -H 'Accept: application/rss+xml, application/xml;q=0.9, */*;q=0.8' \
@@ -98,5 +127,9 @@ while IFS=$'\t' read -r name pkg supported; do
     fi
 done <<< "$targets"
 
-echo "Done: $updates update(s) found."
+if (( config_only )); then
+    echo "Done: configuration checked."
+else
+    echo "Done: $updates update(s) found."
+fi
 exit "$failed"
