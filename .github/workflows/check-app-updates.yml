@@ -1,0 +1,60 @@
+name: Check for app updates
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check APKMirror for newer app versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check versions and open issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATES_FILE: ${{ runner.temp }}/app-updates.tsv
+        run: |
+          : > "$UPDATES_FILE"
+
+          # A feed APKMirror refuses (Cloudflare 403, non-XML) makes the script exit 1.
+          # Still open issues for the feeds that were read, then fail the run.
+          check_status=0
+          scripts/check-app-updates.sh || check_status=$?
+
+          while IFS=$'\t' read -r -u 3 name latest supported; do
+            [ -n "$name" ] || continue
+            title="$name $latest is available (patches target $supported)"
+
+            existing=$(gh issue list --state open --search "\"$title\" in:title" --json title \
+              | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
+            if [ "$existing" -gt 0 ]; then
+              echo "Issue already open: $title"
+              continue
+            fi
+
+            gh issue create --title "$title" --body "$(cat <<EOF
+          APKMirror has **$name $latest**; the patches target **$supported**.
+
+          To support it:
+          1. Download $name $latest from APKMirror.
+          2. Check that the patches still apply to it.
+          3. Update the version in \`patches/src/main/kotlin/app/template/patches/shared/Constants.kt\`.
+
+          _Opened by the \`check-app-updates\` workflow._
+          EOF
+          )"
+            echo "Opened issue: $title"
+          done 3< "$UPDATES_FILE"
+
+          if [ "$check_status" -ne 0 ]; then
+            echo "::error::Could not read an APKMirror feed (see the log above). APKMirror may be blocking GitHub runners."
+            exit "$check_status"
+          fi
